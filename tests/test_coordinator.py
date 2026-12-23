@@ -490,6 +490,40 @@ def test_parse_attendance_view_keeps_teacher_note_text():
     assert by_hour["10"]["note"] == ""
 
 
+COOKIE_NOTICE_HTML = """
+<table class="cookie-policy-table">
+  <tr><th>Cookie name</th><th>Provider</th><th>Purpose</th><th>Duration</th></tr>
+  <tr><td>Wilma2SID</td><td>Wilma</td><td>Keeps the user signed in.</td><td>Session</td></tr>
+  <tr><td>Wilma2LangID</td><td>Wilma</td><td>Remembers the language.</td><td>30 days</td></tr>
+</table>
+"""
+
+UNEXPLAINED_MARKS_HTML = """
+<main>
+  <table>
+    <tr><th>Date</th><th>Lesson</th><th>Mark</th><th>Teacher</th></tr>
+    <tr><td>1.12.2026</td><td>8</td><td>Unexplained absence</td><td>Teacher One</td></tr>
+    <tr><td>2.12.2026</td><td>9</td><td>Unexplained absence</td><td>Teacher Two</td></tr>
+  </table>
+</main>
+"""
+
+
+def test_parse_attendance_unexplained_ignores_cookie_notice():
+    """With nothing to explain, the cookie notice is the only table and is not a list of marks."""
+    html = f"<main><h3>Why is this page empty?</h3></main>{COOKIE_NOTICE_HTML}"
+    assert WilmaCoordinator._parse_attendance_unexplained_html(html) == []
+
+
+def test_parse_attendance_unexplained_returns_marks():
+    """Marks are returned whether or not the page also has a cookie notice."""
+    marks = WilmaCoordinator._parse_attendance_unexplained_html(
+        UNEXPLAINED_MARKS_HTML + COOKIE_NOTICE_HTML
+    )
+    assert [mark["Date"] for mark in marks] == ["1.12.2026", "2.12.2026"]
+    assert marks == WilmaCoordinator._parse_attendance_unexplained_html(UNEXPLAINED_MARKS_HTML)
+
+
 EXAMS_CALENDAR_HTML = """
 <html><body><main id="main-content">
   <div class="table-responsive margin-bottom">

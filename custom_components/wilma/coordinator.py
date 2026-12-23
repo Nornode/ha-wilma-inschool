@@ -1340,7 +1340,9 @@ class WilmaCoordinator(DataUpdateCoordinator):
     def _parse_attendance_unexplained_html(html: str) -> list[dict[str, Any]]:
         """Parse marks that still need explanation from the plain /attendance page."""
         soup = BeautifulSoup(html, "html.parser")
-        table = soup.find("table")
+        # With nothing to explain there is no marks table, and the first table on the
+        # page is Wilma's cookie notice. Its rows are not marks.
+        table = soup.select_one("table:not(.cookie-policy-table)")
         if not table:
             return []
         header_row = table.find("tr")
